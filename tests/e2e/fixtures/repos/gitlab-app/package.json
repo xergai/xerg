@@ -1,0 +1,6 @@
+{
+  "name": "billing-api",
+  "private": true,
+  "scripts": { "start": "node src/server.js" },
+  "dependencies": { "express": "^4.21.0", "@sentry/node": "^8.0.0", "stripe": "^17.0.0" }
+}

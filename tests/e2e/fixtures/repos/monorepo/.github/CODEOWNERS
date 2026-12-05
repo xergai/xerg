@@ -1,0 +1,4 @@
+# Everything is the platform team's unless a rule below says otherwise.
+*           @acme/platform
+apps/web/   @acme/web
+infra/      @acme/infra ops@acme.example

@@ -1,0 +1,9 @@
+# GitLab sections: each section's owners count, and a rule with no owners takes the section's.
+* @acme/platform
+
+[Backend] @acme/backend
+src/
+src/payments/ @acme/payments
+
+^[Docs][1] @acme/docs-team
+*.md

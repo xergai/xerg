@@ -1,0 +1,15 @@
+{
+  "name": "@acme/web",
+  "private": true,
+  "scripts": { "dev": "next dev", "build": "next build" },
+  "dependencies": {
+    "next": "^15.0.0",
+    "react": "^19.0.0",
+    "@clerk/nextjs": "^6.0.0",
+    "@sentry/nextjs": "^8.0.0",
+    "posthog-js": "^1.160.0",
+    "stripe": "^17.0.0",
+    "openai": "^4.70.0",
+    "@acme/db": "*"
+  }
+}

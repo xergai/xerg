@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": { "@/*": ["../../src/*"], "next/dynamic": ["./src/viewer/dynamic-shim.tsx"] },
+    "types": ["node"],
+    "plugins": []
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "build.ts", "../../src/types/**/*.d.ts"],
+  "exclude": ["dist", "node_modules", "test/deps"]
+}

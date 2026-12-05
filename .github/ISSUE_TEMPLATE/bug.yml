@@ -1,0 +1,42 @@
+name: Bug
+description: Something xerg did wrong
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Xerg version
+      description: What `xerg --version` prints.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [macOS, Linux, Windows]
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node.js version
+      description: What `node --version` prints.
+      placeholder: v24.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: The command you ran
+      description: The whole command line. Leave out anything private, such as a folder's name.
+      render: sh
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what you expected
+      description: Paste what it printed. Remove names you do not want public. Xerg never prints a secret's value; if it did, do not paste it here. Email security@xerg.ai instead.
+    validations:
+      required: true

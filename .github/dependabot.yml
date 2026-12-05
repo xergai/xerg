@@ -1,0 +1,21 @@
+# Security updates only. No entry opens version updates: open-pull-requests-limit is 0.
+#
+# tests/e2e/fixtures/ holds made-up repos the scanner's tests read. Nothing installs them, and no
+# entry here names them. GitHub raises Dependabot alerts from a repository's manifests whatever
+# this file says, and an entry that ignores a folder's dependencies makes each security update
+# there fail. The made-up repos stay quiet another way: none gives an exact version or holds a
+# lockfile, so GitHub has no version to raise an alert on.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule: { interval: "weekly" }
+    open-pull-requests-limit: 0
+  - package-ecosystem: "npm"
+    directory: "/packages/cli/test/deps"
+    schedule: { interval: "weekly" }
+    open-pull-requests-limit: 0
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule: { interval: "weekly" }
+    open-pull-requests-limit: 0

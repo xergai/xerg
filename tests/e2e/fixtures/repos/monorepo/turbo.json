@@ -1,0 +1,5 @@
+{
+  "tasks": {
+    "build": { "env": ["DATABASE_URL", "STRIPE_SECRET_KEY", "NEXT_PUBLIC_POSTHOG_KEY"] }
+  }
+}

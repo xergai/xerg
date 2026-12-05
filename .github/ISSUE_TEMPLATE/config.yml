@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/xergai/xerg/security/advisories/new
+    about: Please do not open a public issue for a vulnerability. Report it privately here, or email security@xerg.ai.
+  - name: Hosted Xerg
+    url: https://xerg.ai/docs
+    about: Questions about app.xerg.ai, accounts or billing go to hello@xerg.ai. This repository is the open-source core.

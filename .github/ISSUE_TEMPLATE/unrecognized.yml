@@ -1,0 +1,29 @@
+name: Service or file Xerg does not recognize
+description: A service shown as Unrecognized or missing, or a file Xerg should read and does not
+labels: [catalog]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: The service or the file
+      description: The service's name and website, or the file's name (for example `dofigen.yml`).
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: How a repo names it
+      description: Any of these you know. A package name, an env variable name such as `ACME_API_KEY`, an API hostname such as `api.acme.com`, a Docker image, a Terraform provider, a GitHub Action. Names only, never a value.
+    validations:
+      required: true
+  - type: input
+    id: example
+    attributes:
+      label: A public repo that uses it
+      description: Optional. A link helps us check the fix.
+  - type: input
+    id: version
+    attributes:
+      label: Xerg version
+      description: What `xerg --version` prints.
+      placeholder: 0.1.0

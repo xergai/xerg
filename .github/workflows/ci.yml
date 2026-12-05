@@ -1,0 +1,62 @@
+# Lint, build and test on every pull request and every push to main: on Linux, macOS and Windows,
+# and on each Node.js line packages/cli/package.json lists as tested (testedNode: npm run check
+# fails if this list and that one differ). No secrets, and nothing but read access.
+#
+# On Linux it also rehearses a release: the build steps release.yml runs for a tag, from the same
+# script, then release.yml's publish command with --dry-run. Nothing is published.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.os }}, Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Install, from the lockfiles
+        run: npm ci --no-audit --no-fund && npm run setup
+      - run: npm run lint
+      - name: Build and test (no server, no network)
+        run: npm test
+      - name: The version is the same everywhere it is written
+        run: npm run check
+      - name: A release, rehearsed (its build steps, then its publish command with --dry-run)
+        if: runner.os == 'Linux'
+        run: node scripts/release/pack.mjs --rehearse
+
+  checks:
+    # The one status to require: green only when every job above passed.
+    if: ${{ always() && !cancelled() }}
+    needs: [test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Every job passed
+        env:
+          RESULT: ${{ needs.test.result }}
+        run: test "$RESULT" = success

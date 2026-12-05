@@ -1,0 +1,16 @@
+node_modules/
+
+# Made by packages/cli/build.ts
+/packages/cli/dist/
+/packages/cli/NOTICE
+/packages/cli/THIRD_PARTY_NOTICES.md
+*.tgz
+
+# Never commit an env file that is not an example
+.env*
+!.env.example
+!/tests/e2e/fixtures/**/.env*
+
+.DS_Store
+*.tsbuildinfo
+npm-debug.log*

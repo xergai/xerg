@@ -1,0 +1,32 @@
+image: python:3.12
+
+definitions:
+  services:
+    postgres:
+      image: postgres:16
+
+pipelines:
+  default:
+    - step:
+        name: Test
+        services: [postgres]
+        script:
+          - pip install -r requirements.txt
+          - python manage.py test
+  branches:
+    main:
+      - step:
+          name: Deploy
+          deployment: production
+          script:
+            - pipe: atlassian/aws-s3-deploy:1.6.0
+              variables:
+                AWS_ACCESS_KEY_ID: $AWS_ACCESS_KEY_ID
+                AWS_SECRET_ACCESS_KEY: $AWS_SECRET_ACCESS_KEY
+                S3_BUCKET: acme-shop-static
+                LOCAL_PATH: static
+            - pipe: atlassian/slack-notify:2.3.0
+              variables:
+                WEBHOOK_URL: $SLACK_WEBHOOK_URL
+                MESSAGE: "Deployed $BITBUCKET_COMMIT"
+            - curl -X POST -H "DD-API-KEY: ${DATADOG_API_KEY}" https://api.datadoghq.com/api/v1/events -d '{}'

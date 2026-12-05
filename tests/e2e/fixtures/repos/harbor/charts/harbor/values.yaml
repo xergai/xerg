@@ -1,0 +1,20 @@
+# Values for the harbor chart. HARBOR_COMMENT_ONLY is named here in a comment and nowhere else.
+image:
+  repository: ghcr.io/example/harbor-gateway
+  tag: latest
+  PULL_POLICY_NOT_ENV: IfNotPresent
+
+gateway:
+  replicas: 2
+  env:
+    GATEWAY_PORT: "8080"
+    HARBOR_REGION: eu-west
+  extraEnv:
+    - name: TALLYHO_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: harbor-secrets
+          key: TALLYHO_API_KEY
+
+secrets:
+  existingSecret: harbor-secrets

@@ -1,0 +1,8 @@
+{
+  "name": "xerg-cli-test-deps",
+  "private": true,
+  "description": "Test-only: a real MCP client for packages/cli/test/mcp.test.ts. Not part of the package or the workspace.",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.1"
+  }
+}

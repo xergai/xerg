@@ -1,0 +1,2 @@
+app = "acme-worker"
+primary_region = "iad"

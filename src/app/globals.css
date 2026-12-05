@@ -1,0 +1,228 @@
+@import "tailwindcss";
+
+/* dark: utilities follow the theme showing (src/lib/theme.ts), picked or the system's. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+  Xerg: an instrument panel. White and gray grounds, hairline rules, Azeret Mono,
+  and one color, green, for the main action and for highlights. Status reads by line style
+  (solid, dashed, dotted), not by color. Red and amber mark errors and how serious a problem is.
+*/
+:root {
+  color-scheme: light;
+  --ground: #ededed; /* the graph stage */
+  --grid: #e4e4e4;
+  --surface: #ffffff;
+  --surface-2: #f6f6f6;
+  --line: #cecece;
+  --ink: #0c0c0c;
+  --ink-2: #2d2d2d;
+  --ink-3: #6b6b6b; /* quiet text: 4.5:1 or more on every ground it sits on (tests/contrast.test.ts) */
+  --hazard: #0c0c0c; /* "not connected yet": ink, marked by dashes in the graph */
+  --hazard-soft: #ededed;
+  /* Red and amber are for errors and how serious a problem is, nothing else. */
+  --danger: #b42318;
+  --danger-soft: #fdeceb;
+  --warn: #8a5a00;
+  --warn-soft: #fff4e5;
+  --ok: #187f32; /* green text */
+  --focus: #28b44b;
+  --ring: #187f32; /* the keyboard focus outline: 3:1 or more against what's behind it */
+  --accent: #28b44b;
+  --accent-hover: #22a043;
+  --accent-press: #1f943b;
+  --on-accent: #0c0c0c; /* text on the green: dark, so it reads (white on it is 2.7:1) */
+  --accent-quiet: rgba(40, 180, 75, 0.12);
+  --edge: #b4b4b4;
+  --edge-strong: #2d2d2d;
+  --shadow-lift: 0 8px 24px rgba(12, 12, 12, 0.08);
+  /* Menus and dialogs that sit above the graph: a raised panel, a stronger border, a scrim behind. */
+  --surface-raised: #ffffff;
+  --surface-hover: #ededed;
+  --well: #f6f6f6; /* fields and code inside a raised panel */
+  --line-strong: #b4b4b4;
+  --scrim: rgba(12, 12, 12, 0.45);
+  --shadow-float: 0 24px 64px rgba(12, 12, 12, 0.18);
+  --shadow-menu: 0 16px 48px rgba(12, 12, 12, 0.16);
+
+  --cat-code: #0c0c0c;
+  --cat-hosting: #2d2d2d;
+  --cat-cloud: #2d2d2d;
+  --cat-database: #2d2d2d;
+  --cat-queue: #2d2d2d;
+  --cat-storage: #2d2d2d;
+  --cat-payments: #2d2d2d;
+  --cat-observability: #2d2d2d;
+  --cat-analytics: #2d2d2d;
+  --cat-ai: #2d2d2d;
+  --cat-auth: #2d2d2d;
+  --cat-messaging: #2d2d2d;
+  --cat-devtools: #2d2d2d;
+  --cat-ci: #2d2d2d;
+  --cat-infra: #2d2d2d;
+  --cat-unknown: #8a8a8a;
+}
+
+/* Dark: picked, or the system's when nothing is (src/lib/theme.ts sets data-theme before the first paint). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #0c0c0c;
+  --grid: #161616;
+  --surface: #161616;
+  --surface-2: #1c1c1c;
+  --line: #2d2d2d;
+  --ink: #ffffff;
+  --ink-2: #cecece;
+  --ink-3: #949494;
+  --hazard: #ffffff;
+  --hazard-soft: #2d2d2d;
+  --danger: #ff7b72;
+  --danger-soft: #2a1513;
+  --warn: #e3b341;
+  --warn-soft: #2a2110;
+  --ok: #28b44b;
+  --ring: #28b44b;
+  --edge: #4a4a4a;
+  --edge-strong: #cecece;
+  --shadow-lift: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --surface-raised: #1a1a1a;
+  --surface-hover: #262626;
+  --well: #0c0c0c;
+  --line-strong: #3d3d3d;
+  --scrim: rgba(0, 0, 0, 0.72);
+  --shadow-float: 0 24px 64px rgba(0, 0, 0, 0.6);
+  --shadow-menu: 0 16px 48px rgba(0, 0, 0, 0.7);
+
+  --cat-code: #ffffff;
+  --cat-hosting: #cecece;
+  --cat-cloud: #cecece;
+  --cat-database: #cecece;
+  --cat-queue: #cecece;
+  --cat-storage: #cecece;
+  --cat-payments: #cecece;
+  --cat-observability: #cecece;
+  --cat-analytics: #cecece;
+  --cat-ai: #cecece;
+  --cat-auth: #cecece;
+  --cat-messaging: #cecece;
+  --cat-devtools: #cecece;
+  --cat-ci: #cecece;
+  --cat-infra: #cecece;
+  --cat-unknown: #8a8a8a;
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-grid: var(--grid);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-hazard: var(--hazard);
+  --color-hazard-soft: var(--hazard-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-ok: var(--ok);
+  --color-focus: var(--focus);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-press: var(--accent-press);
+  --color-on-accent: var(--on-accent);
+  --color-accent-quiet: var(--accent-quiet);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-hover: var(--surface-hover);
+  --color-well: var(--well);
+  --color-line-strong: var(--line-strong);
+  --color-scrim: var(--scrim);
+  --shadow-lift: var(--shadow-lift);
+  --shadow-float: var(--shadow-float);
+  --shadow-menu: var(--shadow-menu);
+  --font-prose: "Helvetica Neue", Helvetica, Arial, sans-serif; /* the agent dialog's and workspace menu's prose */
+  --font-sans: "Azeret Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-cond: "Azeret Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ease-quiet: cubic-bezier(0.2, 0, 0.2, 1);
+}
+
+html,
+body {
+  height: 100%;
+  width: 100%;
+  overscroll-behavior: none;
+}
+
+body {
+  touch-action: manipulation; /* no double-tap zoom on buttons */
+  -webkit-text-size-adjust: 100%;
+}
+
+/* iOS zooms the page when a field under 16px gets focus; keep fields at 16px on phones. */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+body {
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+input::placeholder {
+  color: var(--ink-3);
+}
+
+/* Links: ink with a hairline underline that turns green on hover. */
+.link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 150ms cubic-bezier(0.2, 0, 0.2, 1);
+}
+.link:hover {
+  text-decoration-color: var(--accent);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The grid's traffic dots: a dotted line whose dots move one gap along it per cycle (graph-grid.tsx's FLOW_GAP). */
+@keyframes flow {
+  from {
+    stroke-dashoffset: 16;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}

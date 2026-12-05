@@ -1,0 +1,6 @@
+{
+  "name": "@harbor/jobs",
+  "private": true,
+  "scripts": { "start": "node src/send.js" },
+  "dependencies": { "resend": "^4.0.0" }
+}

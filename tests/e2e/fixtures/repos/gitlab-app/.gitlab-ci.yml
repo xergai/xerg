@@ -1,0 +1,32 @@
+include:
+  - local: .gitlab/ci/deploy.yml
+  - template: Jobs/SAST.gitlab-ci.yml
+
+variables:
+  NODE_VERSION: "22"
+  APP_NAME: billing-api
+
+stages: [test, deploy]
+
+test:
+  stage: test
+  image: node:22
+  services:
+    - postgres:16
+  script:
+    - npm ci
+    - npm test
+    - echo "Testing $CI_COMMIT_SHORT_SHA on $CI_DEFAULT_BRANCH"
+
+upload-sourcemaps:
+  stage: deploy
+  script:
+    - npx @sentry/cli sourcemaps upload --auth-token "$SENTRY_AUTH_TOKEN" dist
+
+pages:
+  stage: deploy
+  script:
+    - npm run docs
+    - mv site public
+  artifacts:
+    paths: [public]

@@ -1,0 +1,61 @@
+{
+  "name": "@xerg/xerg",
+  "version": "0.1.0",
+  "description": "Xerg makes a graph of what you build and run, from your code: apps, cloud resources, outside services, keys and config. Explore it in your browser, and let your coding agents query it over MCP.",
+  "keywords": [
+    "xerg",
+    "graph",
+    "dependencies",
+    "mcp",
+    "coding-agents",
+    "architecture",
+    "inventory",
+    "github",
+    "gitlab",
+    "bitbucket"
+  ],
+  "homepage": "https://xerg.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xergai/xerg.git",
+    "directory": "packages/cli"
+  },
+  "bugs": "https://github.com/xergai/xerg/issues",
+  "license": "Apache-2.0",
+  "author": "Xerg Inc. <hello@xerg.ai>",
+  "type": "module",
+  "bin": {
+    "xerg": "dist/xerg.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_NOTICES.md",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "testedNode": [
+    22,
+    24,
+    26
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsx build.ts",
+    "prepack": "tsx build.ts",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "@iconify-json/logos": "1.2.20",
+    "@resvg/resvg-wasm": "2.6.2",
+    "@tailwindcss/node": "4.3.3",
+    "@tailwindcss/oxide": "4.3.3",
+    "esbuild": "0.28.2",
+    "simple-icons": "16.34.0"
+  }
+}

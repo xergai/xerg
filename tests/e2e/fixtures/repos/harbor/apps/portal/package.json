@@ -1,0 +1,6 @@
+{
+  "name": "@harbor/portal",
+  "private": true,
+  "scripts": { "start": "node src/index.js" },
+  "dependencies": { "resend": "^4.0.0" }
+}

@@ -1,0 +1,8 @@
+FROM node:22-alpine
+WORKDIR /app
+ARG BUILD_REVISION=dev
+ARG TALLYHO_API_KEY
+ENV TALLYHO_API_KEY=${TALLYHO_API_KEY} \
+    GATEWAY_PORT=8080
+COPY . .
+CMD ["node", "src/server.js"]
