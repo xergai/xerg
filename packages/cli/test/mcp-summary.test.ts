@@ -34,8 +34,8 @@ describe("MCP in scan summaries and the viewer", () => {
     assert.equal(c.mcpServers, 3, "disabled server configurations still belong in the inventory");
     assert.equal(Object.values(c.byCategory).reduce((sum, n) => sum + n, 0), 3);
     const text = summaryText(scanned);
-    assert.match(text, /3 outside services, 0 cloud resources, 1 configured agent, 3 MCP servers/);
-    assert.match(text, /access and runtime activity are not verified/);
+    for (const row of ["3  outside services", "0  cloud resources", "1  configured agent", "3  MCP servers"]) assert.ok(text.split("\n").includes(`   ${row}`), row);
+    assert.match(text.replace(/\s+/g, " "), /access and runtime activity are not verified/);
     assert.equal(summaryJson(scanned).counts.services, 3);
   });
 
@@ -45,7 +45,8 @@ describe("MCP in scan summaries and the viewer", () => {
     writeFileSync(join(repo, ".env.example"), "STRIPE_SECRET_KEY=\n");
     const ordinary = scanFolders([repo], { graph: "ordinary", dataDir: data });
     const text = summaryText(ordinary);
-    assert.match(text.split("\n")[0], /^Scanned 1 repo into "ordinary": \d+ apps?, 1 outside service, 0 cloud resources$/);
+    assert.match(text.split("\n")[0], /^Scanned \S+ into "ordinary"$/);
+    assert.match(text, /^ +\d+ {2}apps?\n {3}1 {2}outside service\n {6}Payments 1\n {3}0 {2}cloud resources$/m);
     assert.doesNotMatch(text, /configured agent|MCP server|MCP entries/);
     assert.equal(Object.hasOwn(summaryJson(ordinary).counts, "configuredAgents"), false);
     assert.equal(Object.hasOwn(summaryJson(ordinary).counts, "mcpServers"), false);
@@ -62,7 +63,7 @@ describe("MCP in scan summaries and the viewer", () => {
     assert.equal(counts(rootApps.snapshot.graph).apps, 3);
     assert.equal(rootApps.snapshot.graph.nodes.filter((n) => n.kind === "service").length, 0, "root apps stay represented by repo nodes");
     assert.equal(summaryJson(rootApps).counts.apps, 3);
-    assert.match(summaryText(rootApps), /Scanned 4 repos into "root-apps": 3 apps/);
+    assert.match(summaryText(rootApps), /^Scanned 4 repos into "root-apps"\n\n {3}3 {2}apps$/m);
     assert.match(gridSvg(rootApps.snapshot.graph), /YOUR CODE  4 repos · 3 apps/);
     assert.match(printSection(rootApps.snapshot), /4 repos, 3 apps, 0 outside services/);
 
@@ -73,7 +74,7 @@ describe("MCP in scan summaries and the viewer", () => {
     const mixedApps = scanFolders([...repos, monorepo], { graph: "mixed-apps", dataDir: data });
     assert.equal(counts(mixedApps.snapshot.graph).apps, 4);
     assert.equal(summaryJson(mixedApps).counts.apps, 4);
-    assert.match(summaryText(mixedApps), /Scanned 5 repos into "mixed-apps": 4 apps/);
+    assert.match(summaryText(mixedApps), /^Scanned 5 repos into "mixed-apps"\n\n {3}4 {2}apps$/m);
     assert.match(gridSvg(mixedApps.snapshot.graph), /YOUR CODE  5 repos · 4 apps/);
     assert.match(printSection(mixedApps.snapshot), /5 repos, 4 apps, 0 outside services/);
   });

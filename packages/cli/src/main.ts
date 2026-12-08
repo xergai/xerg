@@ -26,6 +26,7 @@ Commands
   graphs             List the graphs you've made
   mcp                Serve a graph to a coding agent (MCP over stdio)
   forget <graph>     Delete a graph, or --all for everything Xerg kept
+  help [command]     Help for a command, or "help all" for every command's options
 
 Options
   --data-dir <dir>   Where graphs are kept (default ~/.xerg, or XERG_HOME)
@@ -37,12 +38,16 @@ Nothing leaves this machine: no telemetry, no update checks, no network calls.
 Connecting accounts, a shared graph, history for a team and Ask are in the hosted app: app.xerg.ai.
 Docs: https://xerg.ai/docs/local-mode`;
 
-export const HELPS: Record<string, string> = { scan: SCAN_HELP, view: VIEW_HELP, export: EXPORT_HELP, graphs: GRAPHS_HELP, mcp: MCP_HELP, forget: FORGET_HELP,observe:OBSERVE_HELP };
+/** Each command's help, in the order xerg --help lists the commands. */
+export const HELPS: Record<string, string> = { scan: SCAN_HELP, view: VIEW_HELP, export: EXPORT_HELP, observe: OBSERVE_HELP, graphs: GRAPHS_HELP, mcp: MCP_HELP, forget: FORGET_HELP };
+
+/** `xerg help all`: xerg's own help, then every command's, on one page. */
+const ALL_HELP = [HELP, ...Object.values(HELPS)].join("\n\n\n");
 
 async function main(argv: string[]): Promise<number> {
   const [command, ...rest] = argv;
   if (!command || command === "-h" || command === "--help" || command === "help") {
-    process.stdout.write(`${rest[0] && HELPS[rest[0]] ? HELPS[rest[0]] : HELP}\n`);
+    process.stdout.write(`${rest[0] === "all" ? ALL_HELP : rest[0] && HELPS[rest[0]] ? HELPS[rest[0]] : HELP}\n`);
     return command || rest.length ? 0 : 2;
   }
   if (command === "-v" || command === "--version" || command === "version") {
@@ -52,8 +57,16 @@ async function main(argv: string[]): Promise<number> {
   const json = rest.includes("--json");
   try {
     let result: { text: string; json: unknown; code: number } | null;
-    if (command === "scan") result = runScan(rest);
-    else if(command === "observe") result=runObserve(rest);
+    if (command === "scan") {
+      const scanned = runScan(rest);
+      if (scanned.view) {
+        // --view: the summary first, then the graph in the browser until Ctrl-C stops it.
+        process.stdout.write(`${scanned.text}\n\n`);
+        await runView(scanned.view);
+        return scanned.code;
+      }
+      result = scanned;
+    } else if(command === "observe") result=runObserve(rest);
     else if (command === "graphs") result = runGraphs(rest);
     else if (command === "forget") result = runForget(rest);
     else if (command === "mcp") result = await runMcp(rest);

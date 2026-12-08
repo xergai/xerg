@@ -1,9 +1,9 @@
-import { sep } from "node:path";
 import { LOCAL_OBSERVATION_TOOL, LOCAL_TOOLS, localMcpInstructions, localTools } from "@/lib/agent/mcp";
 import { parse, UsageError } from "../args";
 import { localContext, pickGraph } from "../context";
 import { serveStdio } from "../mcp-stdio";
 import { dataDir, latestSnapshot } from "../store";
+import { startedByNpx } from "../term";
 import { PACKAGE, VERSION } from "../version";
 import { limitsFrom, scanFolders, SCAN_OPTIONS } from "./scan";
 
@@ -70,8 +70,7 @@ export async function runMcp(argv: string[]): Promise<{ text: string; json: unkn
   if (values.help) return { text: MCP_HELP, json: null, code: 0 };
   const data = dataDir(values["data-dir"]);
   if (values["print-config"] !== undefined) {
-    const viaNpx = (process.argv[1] ?? "").includes(`${sep}_npx${sep}`);
-    return { text: printConfig(values["print-config"], { graph: values.graph, name: values.name, viaNpx }), json: null, code: 0 };
+    return { text: printConfig(values["print-config"], { graph: values.graph, name: values.name, viaNpx: startedByNpx() }), json: null, code: 0 };
   }
   // The name of the graph to serve.
   let serving: string | null;
