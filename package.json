@@ -1,6 +1,6 @@
 {
   "name": "xerg-workspace",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "The repository of the @xerg/xerg package: its source, tests and build.",
   "license": "Apache-2.0",

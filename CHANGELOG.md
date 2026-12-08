@@ -3,6 +3,21 @@
 What each version changed. Before 1.0, a new minor version can change command names and flags, MCP
 tool names and result fields, and the exported JSON. A patch does not.
 
+## 0.1.1
+
+- `xerg scan` prints its summary in sections: what is on the graph, one kind to a row; what was read
+  in each repo; what a list of uses or dependents rests on; where the graph was saved; and, last,
+  what to run next. `--json` prints what it did before.
+- What to run next is written the way the command was started. Started through `npx`, it says
+  `npx @xerg/xerg view`. 0.1.0 said `xerg mcp --print-config claude-code` to everyone, including
+  someone with no `xerg` installed, and did not mention `view`.
+- On a terminal the summary is in colour: amber for what was not recognized and for a read that
+  left source files out, green for a read that left none out, red for a repo that could not be
+  scanned. Colour only adds to the words. `NO_COLOR` turns it off and `FORCE_COLOR` turns it on.
+  Output that is piped or sent to a file has none.
+- `xerg scan --view` scans and then shows the graph in your browser, as `xerg view` does.
+- `xerg help all` prints every command's options on one page.
+
 ## 0.1.0
 
 The first public version.

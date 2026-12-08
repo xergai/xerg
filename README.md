@@ -22,7 +22,8 @@ npx @xerg/xerg scan       # scan this checkout into a graph
 npx @xerg/xerg view       # see it in your browser, served on this machine only
 ```
 
-`scan` also takes a folder of checkouts and scans them into one graph. To keep the command,
+`scan --view` does both in one step. `scan` also takes a folder of checkouts and scans them into one
+graph. To keep the command,
 install it once:
 
 ```sh
@@ -40,7 +41,9 @@ xerg --help
 | `xerg forget <graph>` | Delete a graph, or `--all` for everything Xerg kept |
 | `xerg observe` | Import Kubernetes and Flux metadata from a file you collected |
 
-`xerg <command> --help` says more. `--json` prints data for scripts.
+`xerg <command> --help` says more, and `xerg help all` prints every command's options on one page.
+`--json` prints data for scripts. On a terminal `scan`'s summary is in colour; `NO_COLOR` turns
+that off.
 
 ## What it reads, and what it never reads
 

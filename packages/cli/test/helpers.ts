@@ -42,13 +42,19 @@ export interface Run {
   stderr: string;
 }
 
+/**
+ * The environment the CLI runs in under test: this one's, with colour off, so what a test reads is
+ * the same wherever it runs. A test of colour turns it on itself (FORCE_COLOR: "1").
+ */
+export const testEnv = (env?: Record<string, string>) => ({ ...process.env, FORCE_COLOR: "0", ...env });
+
 /** Runs the CLI to completion. */
 export function xerg(args: string[], opts: { cwd?: string; env?: Record<string, string>; input?: string } = {}): Run {
   const r: SpawnSyncReturns<string> = spawnSync(process.execPath, [XERG_JS, ...args], {
     cwd: opts.cwd,
     encoding: "utf8",
     input: opts.input,
-    env: { ...process.env, ...opts.env },
+    env: testEnv(opts.env),
     timeout: 120_000,
   });
   return { code: r.status ?? -1, stdout: r.stdout, stderr: r.stderr };
@@ -56,13 +62,21 @@ export function xerg(args: string[], opts: { cwd?: string; env?: Record<string, 
 
 /** Starts `xerg view --no-open` and waits for the address it prints; stop() sends SIGTERM. */
 export function viewServer(args: string[], opts: { cwd?: string; env?: Record<string, string> } = {}): Promise<{ url: string; stop: () => Promise<number | null> }> {
-  const child = spawn(process.execPath, [XERG_JS, "view", "--no-open", ...args], { cwd: opts.cwd, env: { ...process.env, ...opts.env }, stdio: ["ignore", "pipe", "pipe"] });
+  return serving(["view", "--no-open", ...args], opts);
+}
+
+/**
+ * Starts a command that serves a graph until it is stopped (`xerg view`, or `xerg scan --view`) and
+ * waits for the address it prints. printed() is what it has printed so far; stop() sends SIGTERM.
+ */
+export function serving(argv: string[], opts: { cwd?: string; env?: Record<string, string> } = {}): Promise<{ url: string; printed: () => string; stop: () => Promise<number | null> }> {
+  const child = spawn(process.execPath, [XERG_JS, ...argv], { cwd: opts.cwd, env: testEnv(opts.env), stdio: ["ignore", "pipe", "pipe"] });
   let out = "";
   let err = "";
   child.stderr.setEncoding("utf8").on("data", (d) => (err += d));
   const exited = new Promise<number | null>((done) => child.on("exit", (code) => done(code)));
   return new Promise((done, fail) => {
-    const t = setTimeout(() => fail(new Error(`xerg view printed no address; stderr: ${err}`)), 30_000);
+    const t = setTimeout(() => fail(new Error(`xerg ${argv[0]} printed no address; stderr: ${err}`)), 30_000);
     child.stdout.setEncoding("utf8").on("data", (d: string) => {
       out += d;
       const m = /http:\/\/127\.0\.0\.1:\d+\/\?k=[\w-]+/.exec(out);
@@ -70,13 +84,14 @@ export function viewServer(args: string[], opts: { cwd?: string; env?: Record<st
       clearTimeout(t);
       done({
         url: m[0],
+        printed: () => out,
         stop: () => {
           child.kill("SIGTERM");
           return exited;
         },
       });
     });
-    exited.then((code) => fail(new Error(`xerg view exited (${code}): ${err}`)));
+    exited.then((code) => fail(new Error(`xerg ${argv[0]} exited (${code}): ${err}`)));
   });
 }
 

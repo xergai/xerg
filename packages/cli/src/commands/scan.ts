@@ -1,4 +1,4 @@
-import { basename, resolve } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 import { answerBasis } from "@/lib/graph/basis";
 import { mergeGraphs } from "@/lib/graph/merge";
 import { CATEGORY_LABELS, type Graph } from "@/lib/graph/types";
@@ -11,7 +11,8 @@ import { scanRepo } from "@/lib/scanner/scan";
 import { int, parse, CliError, UsageError } from "../args";
 import { discover } from "../discover";
 import { dataDir, graphName, saveSnapshot, latestSnapshot, type Snapshot, type SnapshotRepo } from "../store";
-import { VERSION } from "../version";
+import { invocation, paint, tidyPath, shouldColor, wrap, wrapWidth, type Paint } from "../term";
+import { COMMAND, VERSION } from "../version";
 
 export const SCAN_HELP = `Usage: xerg scan [folders…] [options]
 
@@ -19,8 +20,9 @@ Scans each checkout given, or every git checkout inside a folder, into one graph
 data folder (never in the checkouts). With no folder, scans the one you're in. A folder with no git
 repos in it is scanned as one repo. It reads what Xerg's hosted app reads, by the same rules: config
 files, the names of env variables (never their values) and, narrowly, source files (imports, API
-hostnames and the names of env variables they read). It ends with what a list of uses or dependents
-from the graph rests on: where names were taken from, and how many source files were read.
+hostnames and the names of env variables they read). It prints what it found and what it read, then
+what a list of uses or dependents from the graph rests on: where names were taken from, and how many
+source files were read. It ends with what to run next.
 
 Options
   --graph <name>           Save as this graph (default: the folder's name; "default" for several)
@@ -31,9 +33,12 @@ Options
   --max-source-files <n>   Source files to read per repo (default ${HOSTED_LIMITS.maxSourceFiles})
   --max-source-kb <n>      Largest source file to read, in KB (default ${HOSTED_LIMITS.maxSourceBytes / 1000})
   --find-unused            Mark services the code no longer imports or calls
+  --view                   Then show the graph in your browser, as xerg view does
+  --no-open                With --view: print the address without opening a browser
   --data-dir <dir>         Where graphs are kept (default ~/.xerg, or XERG_HOME)
   --json                   Print the summary as JSON
 
+On a terminal the summary is in colour. NO_COLOR turns colour off, and FORCE_COLOR turns it on.
 Nothing leaves this machine.`;
 
 export interface ScanResult {
@@ -114,38 +119,102 @@ export function counts(graph: Graph) {
   };
 }
 
-export function summaryText(r: ScanResult): string {
+/** How the summary is printed: for a person at a terminal, or plain. */
+export interface SummaryStyle {
+  /** Colour it. Off unless a terminal is reading. */
+  color?: boolean;
+  /** The width to wrap at (default 80). */
+  width?: number;
+  /** What starts the command again under Next: xerg, or npx with the package's name. */
+  run?: string;
+  /** --data-dir as it was given, so the command under Next finds this graph. */
+  dataDir?: string;
+  /** The viewer opens after this (--view), so Next doesn't offer it. */
+  viewing?: boolean;
+}
+
+/** The width of the label column under "What a list … rests on". */
+const LABEL = 23;
+
+/**
+ * What a scan found, for a person: what is on the graph, one kind to a row; what was read, repo by
+ * repo; what a list of uses or dependents rests on; where it was saved; and, last, what to run next.
+ * Colour only adds to the words: every line reads the same without it.
+ */
+export function summaryText(r: ScanResult, style: SummaryStyle = {}): string {
+  const p = paint(Boolean(style.color));
+  const width = style.width ?? 80;
+  const run = style.run ?? COMMAND;
   const c = counts(r.snapshot.graph);
-  const lines = [
-    `Scanned ${plural(c.repos, "repo")} into "${r.name}": ${plural(c.apps, "app")}, ${plural(c.services, "outside service")}, ${plural(c.resources, "cloud resource")}${c.configuredAgents ? `, ${plural(c.configuredAgents, "configured agent")}` : ""}${c.mcpServers ? `, ${plural(c.mcpServers, "MCP server")}` : ""}`,
-  ];
-  if (c.configuredAgents || c.mcpServers) lines.push("  MCP entries describe configuration; access and runtime activity are not verified.");
-  if (c.services) lines.push(`  Outside services: ${Object.entries(c.byCategory).map(([k, v]) => `${k} ${v}`).join(" · ")}`);
-  if (c.unrecognized.length) lines.push(`  Not recognized: ${c.unrecognized.length} (${c.unrecognized.slice(0, 5).join(", ")}${c.unrecognized.length > 5 ? ", …" : ""})`);
-  for (const repo of r.snapshot.repos) {
-    const meta = r.snapshot.graph.repos.find((m) => m.fullName === repo.name);
-    const commit = repo.commit ? ` at ${repo.commit.slice(0, 12)}${repo.dirty ? " (with changes not yet committed)" : ""}` : " (no commit: read without git)";
-    lines.push(`  ${repo.name}${commit}: ${plural(meta?.filesScanned ?? 0, "config file")}${meta?.sourceSkipped ? "" : `, ${sourceRead(meta, r.snapshot.limits.maxSourceFiles)}`} read`);
+  const repos = r.snapshot.repos;
+  const plain = (s: string) => s;
+
+  const lines = [p.bold(`Scanned ${repos.length === 1 ? repos[0].name : plural(c.repos, "repo")} into "${r.name}"`), ""];
+  const row = (n: number, label: string, tint = plain) => `${tint(p.bold(n.toLocaleString("en-US").padStart(4)))}  ${tint(label)}`;
+  const word = (n: number, one: string) => plural(n, one).replace(/^\d+ /, "");
+  const under = (text: string, joiner?: string) => wrap(text, width - 6, joiner).map((l) => `      ${p.dim(l)}`);
+  lines.push(row(c.apps, word(c.apps, "app")), row(c.services, word(c.services, "outside service")));
+  if (c.services) lines.push(...under(Object.entries(c.byCategory).map(([k, v]) => `${k} ${v}`).join(" · "), " · "));
+  lines.push(row(c.resources, word(c.resources, "cloud resource")));
+  if (c.configuredAgents) lines.push(row(c.configuredAgents, word(c.configuredAgents, "configured agent")));
+  if (c.mcpServers) lines.push(row(c.mcpServers, word(c.mcpServers, "MCP server")));
+  if (c.configuredAgents || c.mcpServers) lines.push(...under("MCP entries describe configuration; access and runtime activity are not verified."));
+  if (c.unrecognized.length) {
+    lines.push(row(c.unrecognized.length, "not recognized", p.amber));
+    lines.push(...under(`${c.unrecognized.slice(0, 5).join(", ")}${c.unrecognized.length > 5 ? ", …" : ""}`, ", "));
   }
-  for (const n of r.notes) lines.push(`  Note: ${n}`);
-  for (const s of r.skipped) lines.push(`  Skipped ${s.path}: ${s.reason}.`);
-  for (const f of r.failed) lines.push(`  Couldn't scan ${f.path}: ${f.reason}`);
-  lines.push(`Saved ${r.file}`);
-  lines.push(`Next: xerg mcp --print-config claude-code`);
-  // Last, what an agent's answers from this graph start with: what its lists of uses and dependents rest on.
+
+  // What was read, repo by repo. One repo is named in the first line, so its row leaves the name out.
+  lines.push("", p.dim("Read"));
+  const metaOf = (repo: SnapshotRepo) => r.snapshot.graph.repos.find((m) => m.fullName === repo.name);
+  const configFiles = (repo: SnapshotRepo) => plural(metaOf(repo)?.filesScanned ?? 0, "config file");
+  // Several repos line up: their names in one column, and their counts of config files in the next.
+  const nameWidth = Math.min(40, Math.max(...repos.map((x) => x.name.length)));
+  const configWidth = Math.max(...repos.map((x) => configFiles(x).length));
+  for (const repo of repos) {
+    const meta = metaOf(repo);
+    const parts = [configFiles(repo).padStart(configWidth), meta?.sourceSkipped ? "source files not read" : sourceRead(meta, r.snapshot.limits.maxSourceFiles, p)];
+    parts.push(p.dim(repo.commit ? `commit ${repo.commit.slice(0, 12)}${repo.dirty ? ", with uncommitted changes" : ""}` : "no commit: read without git"));
+    lines.push(`  ${repos.length > 1 ? `${repo.name.padEnd(nameWidth)}  ` : ""}${parts.join(" · ")}`);
+  }
+  // What else there is to say about a repo, each wrapped with its later lines set in.
+  const say = (text: string, tint = plain) => wrap(text, width - 4).map((l, i) => tint(`${i ? "    " : "  "}${l}`));
+  for (const n of r.notes) lines.push(...say(`Note: ${n}`));
+  for (const s of r.skipped) lines.push(...say(`Skipped ${s.path}: ${s.reason}.`));
+  for (const f of r.failed) lines.push(...say(`Couldn't scan ${f.path}: ${f.reason}`, p.red));
+
+  // What an agent's answers from this graph start with: what its lists of uses and dependents rest on.
   const basis = answerBasis(r.snapshot.graph);
-  lines.push("What a list of uses or dependents from this graph rests on:");
-  lines.push(`  Names taken from: ${basis.namesTakenFrom}`);
-  lines.push(`  Source files read: ${basis.sourceFilesRead}`);
-  lines.push(`  Can a list be incomplete? ${basis.canBeIncomplete}`);
+  const counted = /^([\d,]+) of ([\d,]+)/.exec(basis.sourceFilesRead);
+  const readTint = !counted || counted[2] === "0" ? plain : counted[1] === counted[2] ? p.green : p.amber;
+  const fact = (label: string, value: string, tint: (s: string) => string, joiner?: string) => {
+    const [first = "", ...rest] = wrap(value, width - 2 - LABEL, joiner);
+    lines.push(`  ${p.dim(label.padEnd(LABEL))}${tint(first)}`, ...rest.map((l) => `  ${" ".repeat(LABEL)}${tint(l)}`));
+  };
+  lines.push("", p.dim("What a list of uses or dependents from this graph rests on"));
+  fact("Names taken from", basis.namesTakenFrom, p.dim, ", ");
+  fact("Source files read", basis.sourceFilesRead, readTint);
+  fact("Can it be incomplete?", basis.canBeIncomplete, basis.canBeIncomplete.startsWith("Yes") ? p.amber : p.dim);
+
+  // The graph's folder: each scan adds a file to it, and --json gives that file.
+  lines.push("", `Saved to ${p.dim(tidyPath(dirname(dirname(r.file))))}`);
+
+  // Last, what to run next, typed the way this command was started.
+  const dir = style.dataDir === undefined ? "" : ` --data-dir ${/^[\w@%+=:,./\\~-]+$/.test(style.dataDir) ? style.dataDir : JSON.stringify(style.dataDir)}`;
+  const next: [string, string][] = [[`${run} mcp --print-config claude-code`, "Connect your coding agent"], [`${run} help all`, "Every command and its options"]];
+  if (!style.viewing) next.unshift([`${run} view${dir}`, "See it in your browser"]);
+  const wide = Math.max(...next.map(([cmd]) => cmd.length));
+  lines.push("", p.dim("Next"), ...next.map(([cmd, what]) => `  ${p.cyan(cmd)}${" ".repeat(wide - cmd.length)}   ${p.dim(what)}`));
   return lines.join("\n");
 }
 
-/** "5 source files", or "321 of 2,540 source files" when the repo has more than were read. */
-function sourceRead(meta: Graph["repos"][number] | undefined, cap: number): string {
-  const total = meta?.sourceFiles ?? 0;
-  const read = meta?.sourceFilesRead ?? Math.min(total, cap);
-  return total > read ? `${read.toLocaleString("en-US")} of ${plural(total, "source file").replace(/^\d+/, total.toLocaleString("en-US"))}` : plural(read, "source file");
+/** "133 of 133 source files": green when every one was read, amber when some were not. */
+function sourceRead(meta: Graph["repos"][number] | undefined, cap: number, p: Paint): string {
+  const read = meta?.sourceFilesRead ?? Math.min(meta?.sourceFiles ?? 0, cap);
+  const total = Math.max(meta?.sourceFiles ?? 0, read);
+  if (!total) return "0 source files";
+  const text = `${read.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} source ${total === 1 ? "file" : "files"}`;
+  return read < total ? p.amber(text) : p.green(text);
 }
 
 export function summaryJson(r: ScanResult) {
@@ -185,9 +254,15 @@ export const SCAN_OPTIONS = {
   "find-unused": { type: "boolean" },
 } as const;
 
-export function runScan(argv: string[]): { text: string; json: unknown; code: number } {
-  const { values, positionals } = parse(argv, SCAN_OPTIONS, "scan");
+/**
+ * `view`, when --view was given, is what to hand `xerg view` once the summary is printed: the graph
+ * just saved, and where it was saved.
+ */
+export function runScan(argv: string[]): { text: string; json: unknown; code: number; view?: string[] } {
+  const { values, positionals } = parse(argv, { ...SCAN_OPTIONS, view: { type: "boolean" }, "no-open": { type: "boolean" } }, "scan");
   if (values.help) return { text: SCAN_HELP, json: null, code: 0 };
+  if (values.view && values.json) throw new UsageError("--view shows the graph in your browser and --json prints data for a script. Use one of them. Try xerg scan --help.");
+  if (values["no-open"] && !values.view) throw new UsageError("--no-open goes with --view. Try xerg scan --help.");
   const r = scanFolders(positionals, {
     graph: values.graph,
     name: values.name,
@@ -197,5 +272,9 @@ export function runScan(argv: string[]): { text: string; json: unknown; code: nu
     findUnused: values["find-unused"],
     dataDir: dataDir(values["data-dir"]),
   });
-  return { text: summaryText(r), json: summaryJson(r), code: r.failed.length ? 1 : 0 };
+  const text = summaryText(r, { color: shouldColor(), width: wrapWidth(), run: invocation(), dataDir: values["data-dir"], viewing: values.view });
+  const out = { text, json: summaryJson(r), code: r.failed.length ? 1 : 0 };
+  if (!values.view) return out;
+  const given = values["data-dir"] === undefined ? [] : ["--data-dir", values["data-dir"]];
+  return { ...out, view: ["--graph", r.name, ...given, ...(values["no-open"] ? ["--no-open"] : [])] };
 }

@@ -1,6 +1,6 @@
 {
   "name": "@xerg/xerg",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Xerg makes a graph of what you build and run, from your code: apps, cloud resources, outside services, keys and config. Explore it in your browser, and let your coding agents query it over MCP.",
   "keywords": [
     "xerg",
